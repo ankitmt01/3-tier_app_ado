@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: StatefulSet # Use StatefulSet for databases
+metadata:
+  name: data-tier
+  labels:
+    app: data-tier
+spec:
+  serviceName: "data-tier-service" # Headless service for StatefulSet
+  replicas: 1
+  selector:
+    matchLabels:
+      app: data-tier
+  template:
+    metadata:
+      labels:
+        app: data-tier
+    spec:
+      containers:
+      - name: data-tier
+        image: youracrname.azurecr.io/data-tier:latest # Placeholder
+        ports:
+        - containerPort: 5432
+          name: postgres
+        env:
+        # Ideally, use Kubernetes Secrets for credentials
+        - name: POSTGRES_USER
+          value: "admin"
+        - name: POSTGRES_PASSWORD
+          value: "yoursecretpassword" # CHANGE THIS and use secrets
+        - name: POSTGRES_DB
+          value: "appdb"
+        # - name: PGDATA
+        #   value: /var/lib/postgresql/data/pgdata # Default, but can be explicit
+        volumeMounts:
+        - name: postgres-data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            cpu: "200m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m" # 1 core
+            memory: "1Gi"
+  volumeClaimTemplates: # Persistent storage for database
+  - metadata:
+      name: postgres-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 5Gi # Adjust size as needed
+      storageClassName: "managed-csi" # Or "default" if you have a default Azure Disk SC
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-tier-service
+  labels:
+    app: data-tier
+spec:
+  ports:
+  - port: 5432
+    targetPort: postgres
+  selector:
+    app: data-tier
+  type: ClusterIP # Internal service

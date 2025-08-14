@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: application-tier
+  labels:
+    app: application-tier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: application-tier
+  template:
+    metadata:
+      labels:
+        app: application-tier
+    spec:
+      containers:
+      - name: application-tier
+        image: youracrname.azurecr.io/application-tier:latest # Placeholder
+        ports:
+        - containerPort: 3000
+        env: # Example: environment variables, can be sourced from ConfigMaps/Secrets
+        - name: DATABASE_URL
+          value: "postgresql://admin:secretpassword@data-tier-service:5432/appdb" # Update with actual connection
+        - name: NODE_ENV
+          value: "development" # Kustomize can patch this
+        resources:
+          requests:
+            cpu: "150m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: application-tier-service
+  labels:
+    app: application-tier
+spec:
+  selector:
+    app: application-tier
+  ports:
+  - protocol: TCP
+    port: 3000
+    targetPort: 3000
+  type: ClusterIP # Internal service, only accessible within the cluster

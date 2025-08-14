@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev
+
+resources:
+- ../../base
+
+# Example: Patch replicas for dev
+# patchesStrategicMerge:
+# - |-
+#   apiVersion: apps/v1
+#   kind: Deployment
+#   metadata:
+#     name: application-tier
+#   spec:
+#     replicas: 1
+
+images:
+  - name: youracrname.azurecr.io/presentation-tier # This should match the image in base
+    newName: youracrname.azurecr.io/presentation-tier
+    newTag: dev-latest # Pipeline will likely override this with BuildId
+  - name: youracrname.azurecr.io/application-tier
+    newName: youracrname.azurecr.io/application-tier
+    newTag: dev-latest
+  - name: youracrname.azurecr.io/data-tier
+    newName: youracrname.azurecr.io/data-tier
+    newTag: dev-latest
+

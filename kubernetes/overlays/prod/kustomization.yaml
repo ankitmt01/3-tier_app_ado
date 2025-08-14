@@ -1,0 +1,56 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: prod
+
+resources:
+- ../../base
+
+# Example: Increase replicas for prod
+patchesStrategicMerge:
+- |-
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: application-tier
+  spec:
+    replicas: 3
+- |-
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: presentation-tier
+  spec:
+    replicas: 3
+# For data-tier (StatefulSet), replica changes need more care, often manual or specific scaling strategies.
+
+images:
+  - name: youracrname.azurecr.io/presentation-tier
+    newName: youracrname.azurecr.io/presentation-tier
+    newTag: prod-latest # This will be the image tag for production
+  - name: youracrname.azurecr.io/application-tier
+    newName: youracrname.azurecr.io/application-tier
+    newTag: prod-latest
+  - name: youracrname.azurecr.io/data-tier
+    newName: youracrname.azurecr.io/data-tier
+    newTag: prod-latest
+
+# Example: Patch environment variable for application tier in prod
+# patchesStrategicMerge:
+#   - |-
+#     apiVersion: apps/v1
+#     kind: Deployment
+#     metadata:
+#       name: application-tier
+#     spec:
+#       template:
+#         spec:
+#           containers:
+#             - name: application-tier
+#               env:
+#                 - name: NODE_ENV
+#                   value: "production"
+#                 - name: DATABASE_URL
+#                   valueFrom: # Example: Use secrets for prod DB connection
+#                     secretKeyRef:
+#                       name: prod-db-secret
+#                       key: database-url

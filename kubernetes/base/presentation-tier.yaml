@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: presentation-tier
+  labels:
+    app: presentation-tier
+spec:
+  replicas: 1 # Start with 1, Kustomize can patch this per environment
+  selector:
+    matchLabels:
+      app: presentation-tier
+  template:
+    metadata:
+      labels:
+        app: presentation-tier
+    spec:
+      containers:
+      - name: presentation-tier
+        image: youracrname.azurecr.io/presentation-tier:latest # Placeholder, pipeline will update this
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: presentation-tier-service
+  labels:
+    app: presentation-tier
+spec:
+  selector:
+    app: presentation-tier
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+  type: LoadBalancer # For external access in dev/testing. Consider Ingress for preprod/prod.
